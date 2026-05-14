@@ -1,0 +1,137 @@
+# Full-stack Docker setup. Brings up Postgres, Redis, the HTTP API, the
+# background worker and the SPA. Two one-shot helper services (migrate, seed)
+# live under the `tools` profile so they don't start on a plain `up`.
+#
+# Quick start (Windows / macOS / Linux):
+#   1. Copy .env.example to .env, fill in JWT_*_SECRET (generate 64 random bytes)
+#   2. docker compose --profile tools run --rm migrate
+#   3. docker compose --profile tools run --rm seed
+#   4. docker compose up -d
+#   5. Open http://localhost:5173
+
+x-api-env: &api-env
+  NODE_ENV: production
+  LOG_LEVEL: info
+  DATABASE_URL: postgres://kantyna:kantyna@postgres:5432/kantyna
+  REDIS_URL: redis://redis:6379
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-replace-me-with-64-bytes-of-randomness-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}
+  JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-replace-me-with-a-different-64-bytes-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb}
+  JWT_ACCESS_TTL: 15m
+  JWT_REFRESH_TTL: 7d
+  MAIL_TRANSPORT: console
+  MAIL_FROM: "Kantýna <noreply@kantyna.local>"
+  MAIL_OPERATOR: operator@kantyna.test
+  OPERATOR_TIMEZONE: Europe/Prague
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: kantyna-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kantyna
+      POSTGRES_PASSWORD: kantyna
+      POSTGRES_DB: kantyna
+    ports:
+      - "5432:5432"
+    volumes:
+      - kantyna-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kantyna -d kantyna"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: kantyna-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - kantyna-redis:/data
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: kantyna-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      <<: *api-env
+      PORT: "3000"
+      # API container does NOT drain queues — the worker service does that.
+      WORKER_ENABLED: "false"
+    ports:
+      - "3000:3000"
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: kantyna-worker
+    restart: unless-stopped
+    command: ["node", "apps/api/dist/worker.js"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      <<: *api-env
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: kantyna-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "5173:80"
+
+  # One-shot helpers — run explicitly with `docker compose --profile tools run --rm ...`.
+  # `target: build` reuses the build stage of the API Dockerfile which has the
+  # full TS source + tsx + drizzle-kit available; the slim runtime image
+  # doesn't ship those.
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: build
+    profiles: ["tools"]
+    command: ["npx", "tsx", "apps/api/scripts/migrate.ts"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *api-env
+
+  seed:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: build
+    profiles: ["tools"]
+    command: ["npx", "tsx", "apps/api/scripts/seed.ts"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *api-env
+
+volumes:
+  kantyna-pg:
+  kantyna-redis:

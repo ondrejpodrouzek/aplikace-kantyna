@@ -1,0 +1,940 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8" />
+<title>Plán — Kantýna s API</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: oklch(98% 0.005 85);
+    --bg-2: oklch(95.5% 0.008 85);
+    --bg-3: oklch(93% 0.01 85);
+    --fg: oklch(22% 0.012 60);
+    --fg-2: oklch(38% 0.012 60);
+    --muted: oklch(54% 0.012 60);
+    --line: oklch(85% 0.012 70);
+    --line-2: oklch(78% 0.012 70);
+    --accent: oklch(52% 0.09 200);
+    --accent-bg: oklch(94% 0.025 200);
+    --warn: oklch(55% 0.11 50);
+    --warn-bg: oklch(95% 0.03 60);
+    --code-bg: oklch(96% 0.008 85);
+
+    --sans: "IBM Plex Sans", system-ui, sans-serif;
+    --serif: "IBM Plex Serif", Georgia, serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--fg);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  .page {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 88px 56px 160px;
+  }
+  @media (max-width: 720px) {
+    .page { padding: 56px 24px 96px; }
+  }
+
+  /* Header */
+  .doc-meta {
+    display: flex;
+    gap: 32px;
+    align-items: baseline;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 14px;
+    margin-bottom: 48px;
+  }
+  .doc-meta .dot { color: var(--accent); }
+  .doc-meta span:first-child { color: var(--fg); }
+
+  h1 {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: 52px;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin: 0 0 16px;
+    text-wrap: pretty;
+  }
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+  .lede {
+    font-family: var(--serif);
+    font-size: 21px;
+    line-height: 1.45;
+    color: var(--fg-2);
+    margin: 0 0 56px;
+    max-width: 60ch;
+    text-wrap: pretty;
+  }
+
+  /* Sections */
+  section { margin: 72px 0 0; scroll-margin-top: 24px; }
+  section > .num {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 10px;
+  }
+  h2 {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: 32px;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    margin: 0 0 24px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 14px;
+    text-wrap: balance;
+  }
+  h3 {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: -0.005em;
+    margin: 32px 0 12px;
+    color: var(--fg);
+  }
+  h4 {
+    font-family: var(--mono);
+    font-weight: 500;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 24px 0 10px;
+  }
+  p { margin: 0 0 14px; max-width: 70ch; text-wrap: pretty; }
+  p strong { font-weight: 600; }
+
+  /* Lists */
+  ul, ol {
+    margin: 0 0 14px;
+    padding-left: 22px;
+    max-width: 70ch;
+  }
+  li { margin-bottom: 6px; text-wrap: pretty; }
+  li::marker { color: var(--muted); }
+
+  /* Inline code */
+  code {
+    font-family: var(--mono);
+    font-size: 13.5px;
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    padding: 1px 6px;
+    border-radius: 3px;
+    color: var(--fg);
+  }
+  pre {
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.55;
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 16px 20px;
+    overflow-x: auto;
+    margin: 12px 0 20px;
+  }
+  pre code { background: none; border: none; padding: 0; font-size: 13px; }
+  .comment { color: var(--muted); }
+  .kw { color: var(--accent); }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin: 12px 0 20px; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 14px;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th {
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--line-2);
+  }
+  td code { font-size: 12.5px; }
+  tr:last-child td { border-bottom: none; }
+
+  /* Callouts */
+  .callout {
+    border-left: 2px solid var(--accent);
+    background: var(--accent-bg);
+    padding: 14px 18px;
+    margin: 16px 0 20px;
+    border-radius: 0 4px 4px 0;
+    font-size: 14.5px;
+    max-width: 70ch;
+  }
+  .callout .label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 4px;
+    font-weight: 500;
+  }
+  .callout.warn { border-left-color: var(--warn); background: var(--warn-bg); }
+  .callout.warn .label { color: var(--warn); }
+
+  /* Two-col grid for principles */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 28px;
+    margin: 16px 0;
+  }
+  @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 18px 20px;
+    background: var(--bg-2);
+  }
+  .card h4 { margin-top: 0; }
+  .card p:last-child { margin-bottom: 0; }
+
+  /* TOC */
+  .toc {
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    border-radius: 5px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    font-size: 14px;
+  }
+  .toc-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .toc ol {
+    columns: 2;
+    column-gap: 32px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .toc li {
+    padding: 3px 0;
+    break-inside: avoid;
+    display: flex;
+    gap: 10px;
+  }
+  .toc li a { color: var(--fg); text-decoration: none; }
+  .toc li a:hover { color: var(--accent); }
+  .toc li .n { font-family: var(--mono); font-size: 12px; color: var(--muted); min-width: 28px; }
+  @media (max-width: 640px) { .toc ol { columns: 1; } }
+
+  /* Phase timeline */
+  .phases {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 0;
+    margin: 12px 0;
+  }
+  .phase {
+    display: contents;
+  }
+  .phase .when {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+    padding: 18px 0;
+    border-top: 1px solid var(--line);
+  }
+  .phase .what {
+    padding: 18px 0 18px 24px;
+    border-top: 1px solid var(--line);
+  }
+  .phase .what h4 {
+    margin: 0 0 6px;
+    font-family: var(--sans);
+    font-size: 16px;
+    text-transform: none;
+    letter-spacing: -0.005em;
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .phase .what p { margin: 0 0 4px; font-size: 14.5px; color: var(--fg-2); }
+  .phase .what .meta {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* Diagram blocks */
+  .layers {
+    margin: 16px 0 24px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .layer {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    gap: 18px;
+    align-items: baseline;
+  }
+  .layer:last-child { border-bottom: none; }
+  .layer .name {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    min-width: 140px;
+  }
+  .layer .desc { font-size: 14.5px; color: var(--fg-2); }
+  .layer:nth-child(odd) { background: var(--bg-2); }
+
+  /* Misc */
+  hr {
+    border: none;
+    border-top: 1px solid var(--line);
+    margin: 56px 0;
+  }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .footer {
+    margin-top: 96px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  /* Risk grid */
+  .risks th:first-child { width: 38%; }
+  .risks td:nth-child(2) { color: var(--fg-2); }
+
+  /* Subtle accent for important phrases */
+  .accent { color: var(--accent); }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <div class="doc-meta">
+    <span>Kantýna API <span class="dot">·</span> Plán v1</span>
+    <span>Autor: já &amp; Claude</span>
+    <span>Stav: draft</span>
+  </div>
+
+  <h1>Plán pro aplikaci <em>Kantýna</em> — objednávání obědů přes API pro tři pobočky.</h1>
+  <p class="lede">Tento dokument popisuje, jak postavit kantýnu jako udržovatelný backend s veřejným API: architekturu, datový model, endpointy, role, principy seniorního vývoje, fáze a rizika. Cíl je MVP, který půjde rozšiřovat bez přepisování.</p>
+
+  <div class="toc">
+    <div class="toc-title">Obsah</div>
+    <ol>
+      <li><span class="n">01</span><a href="#ctx">Kontext &amp; rozsah</a></li>
+      <li><span class="n">02</span><a href="#arch">Architektura</a></li>
+      <li><span class="n">03</span><a href="#stack">Tech stack</a></li>
+      <li><span class="n">04</span><a href="#model">Datový model</a></li>
+      <li><span class="n">05</span><a href="#api">API design</a></li>
+      <li><span class="n">06</span><a href="#roles">Role &amp; oprávnění</a></li>
+      <li><span class="n">07</span><a href="#flows">Klíčové flow</a></li>
+      <li><span class="n">08</span><a href="#senior">Senior principy</a></li>
+      <li><span class="n">09</span><a href="#sec">Bezpečnost &amp; GDPR</a></li>
+      <li><span class="n">10</span><a href="#test">Testování</a></li>
+      <li><span class="n">11</span><a href="#ops">DevOps &amp; deployment</a></li>
+      <li><span class="n">12</span><a href="#roadmap">Roadmapa</a></li>
+      <li><span class="n">13</span><a href="#risks">Na co ještě myslet</a></li>
+    </ol>
+  </div>
+
+  <!-- 01 CONTEXT -->
+  <section id="ctx">
+    <span class="num">01 / Kontext</span>
+    <h2>Kontext a rozsah</h2>
+    <p>Vařím obědy pro tři fiktivní firmy. Každá firma má své zaměstnance, kteří si chtějí jednoduše vybrat a objednat oběd z denní nabídky. Já potřebuju vědět, kolik čeho uvařit a komu co patří.</p>
+
+    <h3>Aktéři</h3>
+    <ul>
+      <li><strong>Strávník</strong> — zaměstnanec firmy. Prohlíží menu, objednává, stornuje, vidí historii.</li>
+      <li><strong>Admin pobočky</strong> — HR/office manager firmy. Spravuje seznam strávníků své firmy, vidí souhrny.</li>
+      <li><strong>Provozovatel (já jako kuchař)</strong> — plánuju menu, vidím sumáře přes všechny pobočky, exportuju podklady pro vaření a fakturaci.</li>
+      <li><strong>Super-admin</strong> — technická role pro správu tenantů (poboček firem), feature flags, audit.</li>
+    </ul>
+
+    <h3>Doménový jazyk</h3>
+    <p>Ustálíme termíny hned na začátku — bez nich plave kód i komunikace:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Termín</th><th>Význam</th></tr></thead>
+        <tbody>
+          <tr><td><code>Tenant</code></td><td>Firma/pobočka — izolovaná jednotka dat. 3 v MVP.</td></tr>
+          <tr><td><code>Dish</code></td><td>Konkrétní jídlo v katalogu (recept, alergeny, cena).</td></tr>
+          <tr><td><code>MenuDay</code></td><td>Nabídka pro konkrétní datum — sada <code>MenuItem</code>.</td></tr>
+          <tr><td><code>MenuItem</code></td><td>Položka v nabídce (Dish + cena pro daný den + limit porcí).</td></tr>
+          <tr><td><code>Order</code></td><td>Objednávka strávníka — N <code>OrderLine</code> přes různé dny.</td></tr>
+          <tr><td><code>Cutoff</code></td><td>Časový limit, do kdy lze objednat/stornovat na daný den.</td></tr>
+          <tr><td><code>Credit</code></td><td>Předplatek/saldo strávníka, případně firmy.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <span class="label">Proč to řešit hned</span>
+      Slovník drží konzistenci od DB tabulek přes API routes po UI texty. „Jídlo“ vs „Pokrm“ vs „Položka“ — vyberme jedno a tlačme ho všude. <strong>Ubiquitous language</strong> z DDD.
+    </div>
+  </section>
+
+  <!-- 02 ARCHITECTURE -->
+  <section id="arch">
+    <span class="num">02 / Architektura</span>
+    <h2>Architektura</h2>
+    <p>Modulární monolit s jasnými vrstvami. Žádné mikroslužby v MVP — to je předčasná komplexita. Až později (kdyby), lze každý modul vyříznout.</p>
+
+    <h3>Vrstvy</h3>
+    <div class="layers">
+      <div class="layer"><span class="name">HTTP / API</span><span class="desc">Routes, validace vstupu, serializace. Tenká vrstva.</span></div>
+      <div class="layer"><span class="name">Application</span><span class="desc">Use-cases (např. <code>PlaceOrder</code>, <code>CancelOrder</code>). Orchestruje doménu, transakce.</span></div>
+      <div class="layer"><span class="name">Domain</span><span class="desc">Entity, value objects, doménová pravidla (cutoff, kapacita). <em>Nezávislá na DB.</em></span></div>
+      <div class="layer"><span class="name">Infrastructure</span><span class="desc">Repository, DB klient, e-mail, platby. Implementuje interface z domény.</span></div>
+      <div class="layer"><span class="name">Cross-cutting</span><span class="desc">Auth, logging, audit, error handling, i18n.</span></div>
+    </div>
+
+    <h3>Multi-tenancy: shared DB, <code>tenant_id</code> sloupec</h3>
+    <p>Zvolím <strong>jednu databázi, jednu schemu, sloupec <code>tenant_id</code> v každé tabulce</strong>. Důvod: 3 pobočky, malý objem, sdílený kód a katalog jídel. Schéma-per-tenant nebo DB-per-tenant je overkill a operativně bolavé.</p>
+    <ul>
+      <li><strong>Row-Level Security (RLS)</strong> v PostgreSQL — povinný filtr <code>tenant_id = current_setting('app.tenant_id')</code>. Programátor nemá šanci zapomenout na WHERE.</li>
+      <li>Middleware nastaví <code>app.tenant_id</code> z JWT / API klíče na začátku každého requestu.</li>
+      <li>Sdílené entity (Dish katalog) bez <code>tenant_id</code> nebo s <code>tenant_id = NULL</code> = globální.</li>
+    </ul>
+
+    <div class="callout warn">
+      <span class="label">Pozor</span>
+      RLS bez správně nastavené session proměnné = data leak. Pokrýt integration testem, který spustí query <em>bez</em> nastavení tenanta a očekává prázdný výsledek.
+    </div>
+  </section>
+
+  <!-- 03 STACK -->
+  <section id="stack">
+    <span class="num">03 / Stack</span>
+    <h2>Tech stack</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Vrstva</th><th>Volba</th><th>Proč</th></tr></thead>
+        <tbody>
+          <tr><td>Runtime</td><td>Node.js 20 LTS + TypeScript</td><td>Strict mode, typy přes celou doménu, dobře zaběhnuté nástroje.</td></tr>
+          <tr><td>HTTP framework</td><td>Fastify</td><td>Rychlejší než Express, schema-first validace (AJV), dobré pluginy.</td></tr>
+          <tr><td>DB</td><td>PostgreSQL 16</td><td>RLS, JSONB pro flexibilitu, transakce, full-text. Zdarma.</td></tr>
+          <tr><td>ORM / SQL</td><td>Drizzle nebo Prisma</td><td>Typesafe schéma. Drizzle = blíž SQL, Prisma = pohodlnější DX.</td></tr>
+          <tr><td>Auth</td><td>JWT + refresh token; Argon2id pro hashe</td><td>Stateless API, standard. Magic-link e-mail jako 2. metoda.</td></tr>
+          <tr><td>Validace</td><td>Zod</td><td>Jedna pravda — schéma = TS typ = runtime validace.</td></tr>
+          <tr><td>Background jobs</td><td>BullMQ + Redis</td><td>Cutoff notifikace, denní souhrny, e-maily.</td></tr>
+          <tr><td>API dok.</td><td>OpenAPI 3.1 (auto z Zod)</td><td>Swagger UI generovaný z routes.</td></tr>
+          <tr><td>Frontend (later)</td><td>Vite + React + TanStack Query</td><td>API-first, klient přijde jako další krok.</td></tr>
+          <tr><td>Hosting</td><td>Fly.io / Railway + Neon (Postgres)</td><td>Levné, jednoduché, postačí pro stovky strávníků.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <span class="label">Alternativa</span>
+      Pokud bys radši Python: FastAPI + SQLAlchemy + Pydantic + Postgres. Pokud Go: chi + sqlc + pgx. Principy z tohoto plánu se nemění, jen syntax.
+    </div>
+  </section>
+
+  <!-- 04 MODEL -->
+  <section id="model">
+    <span class="num">04 / Data</span>
+    <h2>Datový model</h2>
+    <p>Načrt jen klíčových entit. Každá tabulka má <code>id</code> (UUID v7), <code>created_at</code>, <code>updated_at</code>, a kde je relevantní <code>tenant_id</code>.</p>
+
+<pre><code><span class="comment">-- Tenant = firma/pobočka</span>
+<span class="kw">table</span> tenant (
+  id uuid pk, slug text unique, name text,
+  cutoff_default time,           <span class="comment">-- výchozí čas uzávěrky</span>
+  timezone text default 'Europe/Prague',
+  billing_mode enum('per_user','company_invoice')
+)
+
+<span class="kw">table</span> user (
+  id uuid pk, tenant_id uuid fk → tenant,
+  email text, password_hash text, name text,
+  role enum('diner','tenant_admin','operator','superadmin'),
+  active bool, last_login_at timestamptz,
+  unique(tenant_id, email)
+)
+
+<span class="kw">table</span> dish (                       <span class="comment">-- globální katalog</span>
+  id uuid pk, name text, description text,
+  allergens text[], nutrition jsonb,
+  default_price_cents int,
+  active bool
+)
+
+<span class="kw">table</span> menu_day (
+  id uuid pk, tenant_id uuid fk,
+  date date,
+  cutoff_at timestamptz,         <span class="comment">-- explicitní čas uzávěrky</span>
+  published_at timestamptz null,
+  unique(tenant_id, date)
+)
+
+<span class="kw">table</span> menu_item (
+  id uuid pk, menu_day_id uuid fk,
+  dish_id uuid fk → dish,
+  price_cents int,               <span class="comment">-- cena pro daný den, snapshot</span>
+  capacity int null,             <span class="comment">-- max porcí, null = neomezeno</span>
+  position int                   <span class="comment">-- pořadí v menu</span>
+)
+
+<span class="kw">table</span> order (
+  id uuid pk, tenant_id uuid fk,
+  user_id uuid fk,
+  status enum('pending','confirmed','cancelled'),
+  total_cents int,
+  placed_at timestamptz
+)
+
+<span class="kw">table</span> order_line (
+  id uuid pk, order_id uuid fk,
+  menu_item_id uuid fk,
+  qty int default 1,
+  unit_price_cents int,          <span class="comment">-- snapshot ceny</span>
+  dish_name_snapshot text        <span class="comment">-- aby historie přežila změnu katalogu</span>
+)
+
+<span class="kw">table</span> credit_ledger (         <span class="comment">-- append-only účetnictví</span>
+  id uuid pk, tenant_id uuid fk, user_id uuid fk,
+  delta_cents int, balance_cents int,
+  reason enum('topup','order','refund','adjust'),
+  ref_id uuid null,              <span class="comment">-- na který order/topup se váže</span>
+  created_at timestamptz
+)
+
+<span class="kw">table</span> audit_log (
+  id uuid pk, tenant_id uuid, actor_id uuid,
+  entity text, entity_id uuid,
+  action text, before jsonb, after jsonb,
+  at timestamptz
+)
+</code></pre>
+
+    <h3>Zásady kolem dat</h3>
+    <ul>
+      <li><strong>Snapshot polí</strong> v <code>order_line</code> (cena, název) — historie přežije i smazání jídla z katalogu.</li>
+      <li><strong>Append-only ledger</strong> pro kredity — nikdy nemažeme/neměníme, jen přidáváme záznam s opačným znaménkem.</li>
+      <li><strong>UUID v7</strong> — časově setříděné UUID, lepší pro indexy než v4.</li>
+      <li><strong>Soft-delete</strong> <em>jen</em> tam, kde to dává smysl (user). Jinak hard-delete + audit log.</li>
+      <li><strong>Money v <code>int</code> haléřích</strong> — žádné floaty.</li>
+    </ul>
+  </section>
+
+  <!-- 05 API -->
+  <section id="api">
+    <span class="num">05 / API</span>
+    <h2>API design</h2>
+    <p>REST + JSON. Verze v cestě: <code>/api/v1/...</code>. Tenant se identifikuje z JWT (uživatelské sessions) nebo z hlavičky <code>X-Tenant-Slug</code> (server-to-server).</p>
+
+    <h3>Konvence</h3>
+    <ul>
+      <li>Pluralizovaná jména: <code>/menu-days</code>, <code>/orders</code>.</li>
+      <li>Stránkování cursor-based: <code>?cursor=...&amp;limit=50</code>. Žádné offset (drahé, nestabilní).</li>
+      <li>Filtry přes query params: <code>?from=2026-05-12&amp;to=2026-05-16</code>.</li>
+      <li>Errory podle <a href="https://datatracker.ietf.org/doc/html/rfc9457">RFC 9457 Problem Details</a> (<code>application/problem+json</code>).</li>
+      <li>Idempotency: <code>POST</code>, který nesmí proběhnout dvakrát (<code>/orders</code>, <code>/topups</code>), přijímá <code>Idempotency-Key</code> header.</li>
+      <li><code>ETag</code> + <code>If-Match</code> u updatů, kde záleží na souběhu.</li>
+    </ul>
+
+    <h3>Endpointy (MVP)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Metoda</th><th>Path</th><th>Účel</th><th>Role</th></tr></thead>
+        <tbody>
+          <tr><td><code>POST</code></td><td><code>/auth/login</code></td><td>Přihlášení, vrací access+refresh token</td><td>—</td></tr>
+          <tr><td><code>POST</code></td><td><code>/auth/refresh</code></td><td>Obnova access tokenu</td><td>—</td></tr>
+          <tr><td><code>GET</code></td><td><code>/me</code></td><td>Profil + role + tenant</td><td>any</td></tr>
+          <tr><td><code>GET</code></td><td><code>/menu-days?from&amp;to</code></td><td>Týdenní nabídka pro mou pobočku</td><td>diner+</td></tr>
+          <tr><td><code>GET</code></td><td><code>/menu-days/:date</code></td><td>Konkrétní den s položkami</td><td>diner+</td></tr>
+          <tr><td><code>POST</code></td><td><code>/orders</code></td><td>Vytvoření objednávky (1+ řádků)</td><td>diner</td></tr>
+          <tr><td><code>GET</code></td><td><code>/orders?from&amp;to</code></td><td>Moje objednávky</td><td>diner</td></tr>
+          <tr><td><code>DELETE</code></td><td><code>/orders/:id</code></td><td>Storno (pokud před cutoff)</td><td>diner</td></tr>
+          <tr><td><code>POST</code></td><td><code>/topups</code></td><td>Dobití kreditu</td><td>diner</td></tr>
+          <tr><td><code>GET</code></td><td><code>/credits/balance</code></td><td>Aktuální zůstatek</td><td>diner</td></tr>
+          <tr><td colspan="4" style="background:var(--bg-3);font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);padding-top:14px;">Provozovatel</td></tr>
+          <tr><td><code>POST</code></td><td><code>/admin/menu-days</code></td><td>Naplánuj menu na den/týden</td><td>operator</td></tr>
+          <tr><td><code>POST</code></td><td><code>/admin/menu-days/:id/publish</code></td><td>Publikace = viditelné strávníkům</td><td>operator</td></tr>
+          <tr><td><code>GET</code></td><td><code>/admin/reports/cooking-list?date</code></td><td>Kolik čeho uvařit (přes všechny tenanty)</td><td>operator</td></tr>
+          <tr><td><code>GET</code></td><td><code>/admin/reports/invoicing?tenant&amp;month</code></td><td>Podklad pro fakturaci firmě</td><td>operator</td></tr>
+          <tr><td colspan="4" style="background:var(--bg-3);font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);padding-top:14px;">Tenant admin</td></tr>
+          <tr><td><code>GET</code></td><td><code>/admin/users</code></td><td>Strávníci mé firmy</td><td>tenant_admin</td></tr>
+          <tr><td><code>POST</code></td><td><code>/admin/users/invite</code></td><td>Pozvánka novému zaměstnanci</td><td>tenant_admin</td></tr>
+          <tr><td><code>GET</code></td><td><code>/admin/reports/usage?month</code></td><td>Souhrn za pobočku</td><td>tenant_admin</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Příklad: objednávka</h3>
+<pre><code><span class="kw">POST</span> /api/v1/orders
+Authorization: Bearer eyJhbGciOi…
+Idempotency-Key: 4b3a-…-c91
+
+{
+  "lines": [
+    { "menu_item_id": "0190f3…", "qty": 1 },
+    { "menu_item_id": "0190f4…", "qty": 1 }
+  ]
+}
+
+<span class="comment">// 201 Created</span>
+{
+  "id": "0190fa…",
+  "status": "confirmed",
+  "total_cents": 28000,
+  "lines": [ … ],
+  "placed_at": "2026-05-12T08:42:11Z"
+}
+
+<span class="comment">// 409 Conflict — po cutoff</span>
+{
+  "type": "https://errors.kantyna.app/cutoff-passed",
+  "title": "Order window closed",
+  "status": 409,
+  "detail": "Menu for 2026-05-12 closed at 10:00 Europe/Prague.",
+  "menu_day_id": "0190f2…"
+}
+</code></pre>
+  </section>
+
+  <!-- 06 ROLES -->
+  <section id="roles">
+    <span class="num">06 / Role</span>
+    <h2>Role &amp; oprávnění</h2>
+    <p>Začneme s jednoduchým RBAC (4 role) a u každé akce máme <strong>policy funkci</strong>, ne <code>if (role === 'admin')</code> roztroušený po kódu.</p>
+
+<pre><code><span class="comment">// policies/order.ts — jediné místo, kde se rozhoduje</span>
+<span class="kw">export const</span> orderPolicy = {
+  canPlace: (actor, tenant) =&gt; actor.role === 'diner' &amp;&amp; actor.tenant_id === tenant.id,
+  canCancel: (actor, order) =&gt;
+    (actor.role === 'diner' &amp;&amp; actor.id === order.user_id)
+    || actor.role === 'operator',
+  canViewAll: (actor) =&gt; actor.role === 'operator' || actor.role === 'superadmin',
+}
+</code></pre>
+
+    <div class="callout">
+      <span class="label">Princip</span>
+      Autorizace = funkce <code>(actor, resource) → boolean</code>. Jeden modul, snadno otestovat, snadno auditovat. <em>Never trust the client</em> — i kdyby strávník volal <code>/admin/*</code>, policy ho odmítne.
+    </div>
+  </section>
+
+  <!-- 07 FLOWS -->
+  <section id="flows">
+    <span class="num">07 / Flow</span>
+    <h2>Klíčové use-case flow</h2>
+
+    <h3>1. Strávník objednává oběd</h3>
+    <ol>
+      <li>Klient si vyžádá <code>GET /menu-days?from=pondělí&amp;to=pátek</code> — vidí jen publikované dny své pobočky.</li>
+      <li><code>POST /orders</code> s <code>Idempotency-Key</code>. Use-case <code>PlaceOrder</code>:
+        <ul>
+          <li>Ověří, že každý <code>menu_item</code> patří do menu dne jeho tenanta.</li>
+          <li>Ověří <code>cutoff_at &gt; now()</code>.</li>
+          <li>Ověří kapacitu (atomický <code>UPDATE … RETURNING</code> nebo advisory lock).</li>
+          <li>V transakci: vytvoří <code>order</code> + <code>order_lines</code>, zapíše do <code>credit_ledger</code>, audit log.</li>
+        </ul>
+      </li>
+      <li>Job: pošli potvrzovací e-mail (mimo HTTP request, přes BullMQ).</li>
+    </ol>
+
+    <h3>2. Provozovatel plánuje týden</h3>
+    <ol>
+      <li><code>POST /admin/menu-days</code> bulk — celý týden najednou.</li>
+      <li>Pro každý tenant lze přepoužít stejnou kostru, jen jiné ceny / kapacita.</li>
+      <li><code>publish</code> je samostatný krok — než publikuju, mohu měnit bez dopadu na strávníky.</li>
+    </ol>
+
+    <h3>3. Ráno: kolik čeho vařit</h3>
+    <p><code>GET /admin/reports/cooking-list?date=2026-05-13</code> vrátí agregaci:</p>
+<pre><code>{
+  "date": "2026-05-13",
+  "dishes": [
+    { "dish": "Svíčková", "qty": 47, "per_tenant": { "alfa": 18, "beta": 21, "gama": 8 } },
+    { "dish": "Rizoto",   "qty": 23, "per_tenant": { … } }
+  ],
+  "total_portions": 70
+}</code></pre>
+  </section>
+
+  <!-- 08 SENIOR -->
+  <section id="senior">
+    <span class="num">08 / Principy</span>
+    <h2>Senior principy v praxi</h2>
+    <p>Nestačí říct „píšu DRY“. Tady je, co konkrétně z toho udělat:</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <h4>DRY — ale s rozumem</h4>
+        <p>Sdílej, co se opravdu mění společně. Dva kusy kódu, které <em>náhodou</em> vypadají stejně, ale patří do jiné domény, neslučuj — vznikne křehká abstrakce. Pravidlo: <strong>3× je čas refaktorovat</strong>.</p>
+      </div>
+      <div class="card">
+        <h4>SOLID</h4>
+        <p><strong>SRP</strong> — use-case dělá jednu věc. <strong>DIP</strong> — doména závisí na interface (<code>OrderRepo</code>), infrastructure ho implementuje. Umožní testy bez DB.</p>
+      </div>
+      <div class="card">
+        <h4>Type-driven</h4>
+        <p>Modeluj nemožné stavy mimo typový systém. <code>Order</code> typ má jen platné varianty (pending/confirmed/cancelled), ne libovolný string. Branded typy pro <code>UserId</code>, <code>TenantId</code> — nezamění se.</p>
+      </div>
+      <div class="card">
+        <h4>Tenké vrstvy, tlustá doména</h4>
+        <p>Routes &lt; 30 řádek. Použijí Zod schema, zavolají use-case, vrátí JSON. Logika v doméně, ne v controlleru.</p>
+      </div>
+      <div class="card">
+        <h4>Transakční hranice = use-case</h4>
+        <p>Jeden use-case = jedna DB transakce. Žádné transakce v repository ani v HTTP middleware.</p>
+      </div>
+      <div class="card">
+        <h4>Validace na hranicích</h4>
+        <p>Co projde Zod schématem, je už uvnitř důvěryhodné. Žádné <code>if (!user.email)</code> v service vrstvě.</p>
+      </div>
+      <div class="card">
+        <h4>Idempotence</h4>
+        <p>Každý <code>POST</code>, který má vedlejší účinky, musí jít zopakovat bez duplikátů. Tabulka <code>idempotency_keys</code> s TTL.</p>
+      </div>
+      <div class="card">
+        <h4>Errory jako hodnoty</h4>
+        <p>V doméně vracej <code>Result&lt;Ok, DomainError&gt;</code>, neházej výjimky pro očekávané selhání (cutoff prošel, plno). Výjimky jen pro programátorské chyby.</p>
+      </div>
+      <div class="card">
+        <h4>Observability od začátku</h4>
+        <p>Strukturované logy (JSON), <code>request_id</code> v každém logu, <code>trace_id</code> přes OpenTelemetry. Bez toho nevyšetříš nic v produkci.</p>
+      </div>
+      <div class="card">
+        <h4>Feature flags</h4>
+        <p>I jednoduchý <code>flags</code> sloupec v <code>tenant</code> stačí. Umožní zapnout funkci jen jedné pobočce.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 09 SECURITY -->
+  <section id="sec">
+    <span class="num">09 / Bezpečnost</span>
+    <h2>Bezpečnost &amp; GDPR</h2>
+    <ul>
+      <li><strong>Hesla</strong> Argon2id, parametry dle OWASP. Nikdy nelogovat.</li>
+      <li><strong>JWT</strong> krátký access (15 min) + refresh (7 dní) v <code>httpOnly</code> cookie. Rotace refresh tokenu.</li>
+      <li><strong>Rate limiting</strong> per-IP a per-user (Redis sliding window). Tvrději na <code>/auth/*</code>.</li>
+      <li><strong>CORS</strong> whitelist domén, ne <code>*</code>.</li>
+      <li><strong>Input validation</strong> Zod na všem; output sanitization u textových polí, která půjdou na web.</li>
+      <li><strong>SQL injection</strong> — jen parametrizované dotazy přes ORM, žádný string concat.</li>
+      <li><strong>Tenant izolace</strong> — RLS + integration testy „cross-tenant access denied“.</li>
+      <li><strong>GDPR</strong>: minimalizace dat (chceš jméno + e-mail, ne datum narození). Export osobních dat, smazání účtu = anonymizace v <code>order</code> (jméno → <code>"Smazaný uživatel"</code>), nikoliv hard-delete (rozbilo by účetnictví).</li>
+      <li><strong>Audit log</strong> citlivých akcí (změna role, dobití kreditu, manuální storno).</li>
+      <li><strong>Secrets</strong> v env, ne v repu. <code>.env.example</code> ano, <code>.env</code> v <code>.gitignore</code>.</li>
+    </ul>
+  </section>
+
+  <!-- 10 TEST -->
+  <section id="test">
+    <span class="num">10 / Testy</span>
+    <h2>Testování</h2>
+    <p>Pyramida — ne ledovec.</p>
+    <div class="layers">
+      <div class="layer"><span class="name">Unit (≈70 %)</span><span class="desc">Doménová logika, policy, value objects. Čisté funkce, žádná DB. Rychlé, deterministické.</span></div>
+      <div class="layer"><span class="name">Integration (≈25 %)</span><span class="desc">Use-case přes skutečnou Postgres v Dockeru (testcontainers). Kontroluje RLS, transakce, idempotenci.</span></div>
+      <div class="layer"><span class="name">E2E (≈5 %)</span><span class="desc">Nejdůležitější flow přes HTTP (vytvoř → objednej → storno). Vitest/Supertest.</span></div>
+    </div>
+    <ul>
+      <li><strong>Coverage</strong> není cíl, jen indikátor. 100 % v doméně ano, v adapterech ne.</li>
+      <li><strong>Snapshot testy</strong> pro report JSON (cooking-list, invoicing).</li>
+      <li><strong>Fixtures přes factory</strong> (<code>userFactory.build({ role: 'diner' })</code>) — žádné SQL seedy v testech.</li>
+      <li><strong>CI</strong> spustí <code>lint + typecheck + test</code> na každý PR. Bez zelené nelze merge.</li>
+    </ul>
+  </section>
+
+  <!-- 11 OPS -->
+  <section id="ops">
+    <span class="num">11 / Ops</span>
+    <h2>DevOps &amp; deployment</h2>
+    <ul>
+      <li><strong>Monorepo</strong> (pnpm workspaces): <code>apps/api</code>, <code>apps/web</code>, <code>packages/domain</code>, <code>packages/contracts</code>.</li>
+      <li><strong>Migrace</strong> idempotentní, verzované (Drizzle Kit). Nikdy needituj starou migraci po deploy.</li>
+      <li><strong>Environments</strong>: <code>dev</code> (lokál), <code>staging</code> (deploy z <code>main</code>), <code>prod</code> (deploy z gitového tagu).</li>
+      <li><strong>CI/CD</strong> GitHub Actions: lint/test → build Docker image → deploy.</li>
+      <li><strong>Zálohy DB</strong> denní snapshot + PITR (Neon to umí out-of-box).</li>
+      <li><strong>Monitoring</strong>: health endpoint <code>/health</code>, Better Stack / Healthchecks.io. Sentry na errory.</li>
+      <li><strong>12-factor</strong> — konfigurace přes env, stateless processy, logy do stdout.</li>
+    </ul>
+  </section>
+
+  <!-- 12 ROADMAP -->
+  <section id="roadmap">
+    <span class="num">12 / Roadmap</span>
+    <h2>Roadmapa po fázích</h2>
+
+    <div class="phases">
+      <div class="phase">
+        <div class="when">Týden 1</div>
+        <div class="what">
+          <h4>Foundation</h4>
+          <p>Repo skeleton, TS+Fastify+Drizzle, Postgres lokálně, CI pipeline, auth (login/refresh), seed tří tenantů + uživatelů.</p>
+          <div class="meta">Výstup: <code>/me</code> funguje, testy proběhnou.</div>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="when">Týden 2</div>
+        <div class="what">
+          <h4>Menu management</h4>
+          <p>Dish katalog, MenuDay, MenuItem, publikace. Operator endpointy. Bulk plánování týdne.</p>
+          <div class="meta">Výstup: provozovatel může naplánovat týden pro 3 pobočky.</div>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="when">Týden 3</div>
+        <div class="what">
+          <h4>Objednávky</h4>
+          <p><code>PlaceOrder</code> use-case s cutoff + kapacita + transakce + idempotency. Storno. Historie. Audit log.</p>
+          <div class="meta">Výstup: end-to-end objednávka, testy.</div>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="when">Týden 4</div>
+        <div class="what">
+          <h4>Kredit &amp; fakturace</h4>
+          <p>Credit ledger, dobíjení (zatím manuálně provozovatelem), report pro fakturaci firmě.</p>
+          <div class="meta">Výstup: měsíční podklad pro fakturu.</div>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="when">Týden 5</div>
+        <div class="what">
+          <h4>Reporty &amp; notifikace</h4>
+          <p>Cooking-list, denní souhrn na e-mail, reminder strávníkům před cutoff.</p>
+          <div class="meta">Výstup: ráno mi přijde e-mail „uvař 47× svíčkovou“.</div>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="when">Týden 6</div>
+        <div class="what">
+          <h4>Frontend MVP</h4>
+          <p>Web pro strávníky (menu, objednání, historie). Admin panel pro mě. Žádná raketová věda — TanStack Query nad API.</p>
+          <div class="meta">Výstup: použitelná aplikace pro pilotní provoz.</div>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="when">Týden 7+</div>
+        <div class="what">
+          <h4>Polish &amp; provoz</h4>
+          <p>OpenAPI dok, monitoring, dokumentace, onboarding skript. Iterace na základě reálných dat.</p>
+          <div class="meta">Výstup: produkčně použitelné, dokumentované.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <span class="label">Co vědomě odkládám</span>
+      Online platby (Stripe/GoPay), mobilní app, hodnocení jídel, integrace s firemními HR systémy, AI doporučení, vícejazyčnost. Vše až po MVP, pokud se ukáže potřeba.
+    </div>
+  </section>
+
+  <!-- 13 RISKS -->
+  <section id="risks">
+    <span class="num">13 / Na co myslet</span>
+    <h2>Na co ještě myslet — rizika a edge cases</h2>
+    <p>Věci, které mě v plánech rády kousnou, pokud na ně předem nepomyslím:</p>
+
+    <div class="table-wrap risks">
+      <table>
+        <thead><tr><th>Co</th><th>Proč to řešit</th></tr></thead>
+        <tbody>
+          <tr><td>Časová pásma a letní čas</td><td>Cutoff „v 10:00“ se v Evropě dvakrát ročně posouvá. Ukládej UTC, ale plánuj v <code>Europe/Prague</code>. Cron na cutoff = pozor na DST.</td></tr>
+          <tr><td>Souběh u kapacity</td><td>Dva strávníci klikají v ten stejný milisekundu, zbývá 1 porce. Vyřeš atomicky v DB, ne v aplikaci.</td></tr>
+          <tr><td>Co když strávník opustí firmu</td><td>Historie objednávek musí zůstat, ale účet by neměl být přihlašitelný. Soft-delete + anonymizace osobních polí.</td></tr>
+          <tr><td>Změna ceny jídla zpětně</td><td>Nikdy. Cena v <code>order_line</code> je snapshot. Tohle je nejčastější bug v e-shopech.</td></tr>
+          <tr><td>Svátky a dovolené kuchaře</td><td>MenuDay neexistuje = nelze objednat. Ale UI musí dát čitelnou zprávu, ne 404. Třeba <code>holiday_reason</code>.</td></tr>
+          <tr><td>Alergeny a odpovědnost</td><td>Tohle není kosmetika. Disclaimer, povinné vyplnění při vytváření jídla, audit, kdo kdy alergeny změnil.</td></tr>
+          <tr><td>Časové pásmo firmy ≠ moje</td><td>Pokud bys časem rozšířil mimo Prahu, drž v <code>tenant.timezone</code>. Veškeré výpočty cutoff per-tenant.</td></tr>
+          <tr><td>E-mail jako primární klíč</td><td>Lidé mění e-maily. Klíč je <code>UserId</code>; e-mail je atribut, unikátní per-tenant, ne globálně.</td></tr>
+          <tr><td>Zpětná kompatibilita API</td><td>Jakmile to bude konzumovat někdo jiný, breaking change = bolest. Versioning v cestě + deprecation policy.</td></tr>
+          <tr><td>Limit kreditu / dluhu</td><td>Necháš jít strávníka do mínusu? Když ano, kdo to platí? Firma? Pravidla domluv předem.</td></tr>
+          <tr><td>Bulk operace operátora</td><td>„Stornuj všechny objednávky na čtvrtek“ = jedna transakce, dry-run mode, počet potvrď.</td></tr>
+          <tr><td>Pozvánky &amp; onboarding</td><td>Tenant admin pozve 30 lidí najednou. Bulk import (CSV), invite tokens s expirací.</td></tr>
+          <tr><td>Účtenky / podklady</td><td>I když nefakturuješ jako e-shop, firmy budou chtít PDF souhrn. Naplánuj formát.</td></tr>
+          <tr><td>Lokální zákonné požadavky</td><td>Stravenky? Daňové doklady? Konzultuj s účetní, ne se mnou.</td></tr>
+          <tr><td>Migrace „budoucího“ klienta</td><td>Pokud jednou vznikne mobilní app, nesmí potřebovat změnu API. Dnes navržené API musí stačit i pro mobil.</td></tr>
+          <tr><td>Náhled menu před publikací</td><td>Operator chce vidět, jak menu uvidí strávník. Endpoint s <code>?preview=1</code> + role check.</td></tr>
+          <tr><td>Offline scénáře a opakované klikání</td><td>Klient odešle objednávku, ztratí signál, klikne znovu. Idempotency-Key zachrání.</td></tr>
+          <tr><td>Skutečně tři pobočky, ne čtyři</td><td>Multi-tenancy je hotová. Přidání další = řádek v DB + invite, žádné code change.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Co stojí za zvážení do v2</h3>
+    <ul>
+      <li><strong>Opakující se objednávka</strong> („každý úterý svíčková“).</li>
+      <li><strong>Skupinové objednávky</strong> — manažer objedná pro celý tým.</li>
+      <li><strong>Hodnocení a feedback</strong> — vstup pro plánování menu.</li>
+      <li><strong>QR check-in</strong> při výdeji — ověření, že to opravdu vyzvedl ten, kdo si objednal.</li>
+      <li><strong>Webhooky</strong> pro firmy, které chtějí integrovat do svých systémů.</li>
+      <li><strong>AI sugesce menu</strong> — na základě historie, alergenů, zbytků.</li>
+    </ul>
+
+    <div class="callout warn">
+      <span class="label">Hlavní past</span>
+      Největší riziko není technické, ale produktové: <strong>postavíš to a nikdo to nebude používat, protože je to o jedno kliknutí horší než tabulka v Excelu</strong>, kterou firma už má. Před kódem si zkus reálný flow nakreslit na papír s budoucím strávníkem a HR kontaktem. Půl dne strávený s nimi ti ušetří měsíce kódu špatným směrem.
+    </div>
+  </section>
+
+  <div class="footer">
+    <span>Plán Kantýna API · v1 · draft</span>
+    <span>12. 5. 2026</span>
+  </div>
+
+</main>
+</body>
+</html>

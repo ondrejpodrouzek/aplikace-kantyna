@@ -1,0 +1,3 @@
+CREATE USER kantyna WITH PASSWORD 'kantyna';
+CREATE DATABASE kantyna OWNER kantyna;
+GRANT ALL PRIVILEGES ON DATABASE kantyna TO kantyna;

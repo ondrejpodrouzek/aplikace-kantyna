@@ -1,0 +1,1 @@
+ALTER TABLE "menu_day" ADD COLUMN "reminders_sent_at" timestamp with time zone;

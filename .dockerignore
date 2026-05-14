@@ -1,0 +1,25 @@
+# Don't ship local node_modules / build artefacts into Docker contexts —
+# each stage installs its own and builds fresh.
+
+**/node_modules
+**/dist
+**/coverage
+**/.vite
+**/.turbo
+**/test-results
+**/playwright-report
+
+.git
+.gitignore
+.github
+
+.env
+.env.*
+
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+
+*.log
+npm-debug.log*
